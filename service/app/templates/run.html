@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% set latest = versions[0] if versions else None %}
+{% set waiting = run.status == "awaiting_review" %}
+{% block title %}{{ run.brief.title }}{% endblock %}
+{% block main %}
+{% if run.status in BUSY %}<script src="/static/follow.js" defer data-run="{{ run.id }}" data-state="{{ run.status }} {{ run.updated_at }}"></script>{% endif %}
+<div class="heading">
+  <div><h1>{{ latest.content.title if latest else run.brief.title }}</h1>
+  <p class="muted">{{ run.brief.audience|capitalize }}, {{ run.brief.tone }} tone, {{ run.brief.target_seconds }} seconds</p></div>
+  <span class="status {{ run.status }}" role="status">{{ STATUS[run.status] }}</span>
+</div>
+
+{% if duplicate %}<p class="notice">This brief was already sent, so no second run was started. This is the existing one.</p>{% endif %}
+{% if run.status == "failed" %}<p class="notice bad" role="alert"><strong>{{ run.status_detail }}.</strong> A person needs to look at it. You can send the brief again.</p>{% endif %}
+
+{% set order = {"generating": 1, "checking": 2, "awaiting_review": 3, "approved": 4, "completed": 5, "rejected": 3, "failed": 1 if not latest else 3} %}
+{% set at = order[run.status] %}
+<ol class="steps">
+  {% for name in ["Brief", "Writing", "Quality checks", "Review", "Package"] %}
+  <li class="{% if loop.index0 == 2 and at > 2 and latest and latest.checks and not latest.passed %}stopped{% elif loop.index0 < at %}done{% elif loop.index0 == at %}{{ 'stopped' if run.status in ('rejected', 'failed') else 'current' }}{% endif %}">{{ name }}</li>
+  {% endfor %}
+</ol>
+
+<div class="columns">
+<section aria-label="Content">
+  {% if latest %}
+  <div class="subheading"><h2>Version {{ latest.number }}</h2>
+    <span class="muted">{{ "Written by the mock AI" if latest.source == "ai" else "Edited by the reviewer" }}</span>
+    {% if session and run.status in ("awaiting_review", "completed") %}<a class="quiet button small push" href="/runs/{{ run.id }}/edit">Edit text</a>{% endif %}
+  </div>
+  {% for s in latest.content.scenes %}
+  {% set p = latest.content.paragraphs[s.paragraph - 1] %}
+  <article class="scene">
+    <div class="shot"><b>Scene {{ loop.index }}</b><span>{{ s.visual }}</span><small>{{ s.seconds }} s</small></div>
+    <div class="words"><p>{{ p.text }}</p>
+    {% if p.facts %}<small class="muted">Based on fact {{ p.facts|join(", ") }}</small>{% endif %}</div>
+  </article>
+  {% endfor %}
+  {% else %}
+  <div class="card empty"><h2>{{ "No content was made" if run.status == "failed" else "Writing the first version" }}</h2>
+  <p>{{ "The activity list shows what went wrong." if run.status == "failed" else "This page updates by itself." }}</p></div>
+  {% endif %}
+
+  <h2>Facts in the brief</h2>
+  <ol class="facts">{% for f in run.brief.facts %}<li>{{ f }}</li>{% endfor %}</ol>
+</section>
+
+<aside>
+  {% if waiting %}
+  <section class="card decision">
+    <h2>Your decision</h2>
+    {% if not session %}
+    <p>Sign in as the reviewer to approve, revise or reject this version.</p>
+    <a class="button" href="/sign-in">Reviewer sign-in</a>
+    {% else %}
+    <form method="post" action="/runs/{{ run.id }}/decision">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <input type="hidden" name="version" value="{{ latest.number }}">
+      <input type="hidden" name="sha256" value="{{ latest.sha256 }}">
+      <label>Comment <span class="hint">Needed for a revision</span>
+        <textarea name="comment" rows="3" maxlength="500" placeholder="For example: make it shorter and more playful"></textarea></label>
+      {% if not latest.passed %}<p class="problem">This version failed a quality check, so it cannot be approved.</p>{% endif %}
+      <button name="action" value="approve"{% if not latest.passed %} disabled{% endif %}>Approve version {{ latest.number }}</button>
+      <div class="pair">
+        <button class="quiet" name="action" value="revise"{% if run.revisions >= MAX_REVISIONS %} disabled{% endif %}>Request revision</button>
+        <button class="quiet danger" name="action" value="reject">Reject</button>
+      </div>
+      <p class="hint">Revisions used: {{ run.revisions }} of {{ MAX_REVISIONS }}. An approval counts only for this exact version.</p>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if packages %}
+  <section class="card">
+    <h2>Content package</h2>
+    {% for p in packages %}
+    <p><b>Version {{ p.version }}</b>{% if p.outdated %} <span class="problem">Outdated: the text changed after approval</span>{% endif %}<br>
+      <a href="/runs/{{ run.id }}/package/{{ p.version }}.zip">Download ZIP</a> · <a href="/runs/{{ run.id }}/package/{{ p.version }}/preview">Open preview</a></p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if latest and latest.checks %}
+  <section class="card">
+    <h2>Quality checks</h2>
+    <ul class="checks">{% for c in latest.checks %}
+      <li class="{{ 'ok' if c.passed else 'no' }}"><span>{{ "Passed" if c.passed else "Failed" }}</span> {{ c.name }}{% if not c.passed %}<small>{{ c.detail }}</small>{% endif %}</li>{% endfor %}</ul>
+    <p class="hint">Fingerprint <code>{{ latest.sha256[:16] }}</code></p>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Activity</h2>
+    <ol class="events">{% for e in events %}<li><time>{{ e.created_at[11:19] }}</time><div><b>{{ e.actor|capitalize if e.actor != "mock AI" else "Mock AI" }}</b> {{ e.text }}</div></li>{% endfor %}</ol>
+  </section>
+</aside>
+</div>
+{% endblock %}

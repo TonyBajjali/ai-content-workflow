@@ -1,0 +1,95 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"  # Every Monday: new vulnerabilities appear without any change here
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Unit and integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest -v
+
+  demo:
+    name: Complete demo in Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest -v tests/e2e  # Not repeated automatically: a failure has to be looked at
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # The complete history, because a deleted secret is still in it
+      - run: docker run --rm --network none -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --redact --no-banner --verbose
+
+  vulnerabilities:
+    name: Dependency and image vulnerabilities
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Python packages (fails for every known vulnerability)
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit --no-deps --disable-pip -r service/requirements.txt
+      - name: Build the service image
+        if: always()
+        run: |
+          mkdir scan
+          docker build -t service-under-test service
+          docker save service-under-test -o scan/service.tar
+      - name: Service image, all findings
+        if: always()
+        run: docker run --rm -v "$PWD/scan:/scan:ro" "$TRIVY" image --input /scan/service.tar --scanners vuln
+      - name: Service image (fails for serious findings that have a fix)
+        if: always()
+        run: >
+          docker run --rm -v "$PWD/scan:/scan:ro" "$TRIVY" image --input /scan/service.tar
+          --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+      - name: n8n image, all findings (report only, because only n8n can fix them)
+        if: always()
+        run: |
+          image=$(grep -oE 'n8nio/n8n:\S+' compose.yaml)
+          docker run --rm "$TRIVY" image --scanners vuln "$image"

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}New brief{% endblock %}
+{% block main %}
+<h1>New brief</h1>
+<p class="muted">All samples describe Pellwick, an invented town. Please use fictional content only.</p>
+<nav class="samples" aria-label="Samples">
+  {% for s in samples %}<a href="/new?sample={{ loop.index0 }}"{% if chosen == loop.index0 %} aria-current="true"{% endif %}>{{ s.title }}</a>{% endfor %}
+</nav>
+{% if errors %}
+<div class="notice bad" role="alert"><strong>The brief was not accepted</strong>
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+<form method="post" action="/new" class="card form">
+  <label>Title <input name="title" value="{{ brief.title }}" required></label>
+  <div class="three">
+    <label>Audience <select name="audience">{% for a in content.AUDIENCES %}<option value="{{ a }}"{% if a == brief.audience %} selected{% endif %}>{{ a|capitalize }}</option>{% endfor %}</select></label>
+    <label>Tone <select name="tone">{% for t in content.TONES %}<option value="{{ t }}"{% if t == brief.tone %} selected{% endif %}>{{ t|capitalize }}</option>{% endfor %}</select></label>
+    <label>Length <select name="target_seconds">{% for s in content.LENGTHS %}<option value="{{ s }}"{% if s == brief.target_seconds %} selected{% endif %}>{{ s }} seconds</option>{% endfor %}</select></label>
+  </div>
+  <label>Facts <span class="hint">One per line, 3 to 8. The script may not contain other numbers.</span>
+    <textarea name="facts" rows="6" required>{{ brief.facts|join("\n") }}</textarea></label>
+  <label>Terms to avoid <span class="hint">Optional, separated by commas</span>
+    <input name="avoid" value="{{ brief.avoid|join(', ') }}"></label>
+  <label>Simulated problem <span class="hint">Shows how the workflow handles a failing AI</span>
+    <select name="test_mode">{% for key, name in content.TEST_MODES.items() %}<option value="{{ key }}"{% if key == brief.test_mode %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <button>Start workflow</button>
+</form>
+{% endblock %}

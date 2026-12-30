@@ -1,0 +1,34 @@
+[
+  {
+    "title": "The clock that ran backwards",
+    "audience": "families", "tone": "warm", "target_seconds": 45,
+    "facts": [
+      "The clockmaker Orla Venn built the Pellwick town clock in 1874",
+      "For 9 days in its first winter, the hands turned backwards",
+      "A mouse nest behind the main wheel had pushed the gears out of line",
+      "The clock still runs, and a small brass mouse sits on its case"
+    ],
+    "avoid": ["haunted"], "test_mode": "none"
+  },
+  {
+    "title": "The lighthouse cat's logbook",
+    "audience": "school groups", "tone": "playful", "target_seconds": 60,
+    "facts": [
+      "The keeper of Pellwick lighthouse wrote a daily logbook",
+      "His cat Barnacle walked across the wet ink on 212 pages",
+      "The museum used the paw prints to put loose pages back in order",
+      "Barnacle's collar was found under the lighthouse stairs in 1931"
+    ],
+    "avoid": [], "test_mode": "none"
+  },
+  {
+    "title": "The bridge that was built twice",
+    "audience": "adults", "tone": "neutral", "target_seconds": 30,
+    "facts": [
+      "Two crews began the Pellwick bridge from opposite banks in 1902",
+      "They used different units and missed each other by 3 metres",
+      "The bend in the middle was never removed"
+    ],
+    "avoid": ["disaster"], "test_mode": "none"
+  }
+]

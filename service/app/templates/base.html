@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AI Content Workflow{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/">AI Content Workflow</a>
+  <span class="tag">Demo with a mock AI</span>
+  <nav>
+    <a class="button small" href="/new">New brief</a>
+    {% if session %}
+    <form method="post" action="/sign-out"><input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <button class="quiet small">Sign out reviewer</button></form>
+    {% else %}
+    <a class="quiet button small" href="/sign-in">Reviewer sign-in</a>
+    {% endif %}
+  </nav>
+</header>
+<main id="main">{% block main %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,47 @@
+Copyright (c) 2026 Tony Bajjali. All rights reserved.
+
+This repository is published as a portfolio demonstration. "Project" means the files in this
+repository that the copyright holder has written, in any version published here.
+
+1. Permission to evaluate
+
+You may download the Project, and build and run it unmodified on a computer that you control, free of
+charge and only to evaluate it as an example of the copyright holder's work. This includes evaluation
+by or for a possible employer or client. You may also run its tests, use its documented settings, such
+as the port numbers, and make the copies that are technically necessary for these purposes.
+
+2. Limits
+
+This permission is personal, non-exclusive and non-transferable, and you may not sublicense it. It does
+not allow you to:
+
+- modify the Project or create works based on it;
+- publish, distribute, sell or rent the Project or images built from it;
+- offer it to other people as a service, or use it in production;
+- use it for any purpose other than the evaluation described in section 1;
+- remove copyright or license notices.
+
+Anything beyond section 1 needs prior written permission from the copyright holder.
+
+3. End of the permission
+
+The permission ends automatically if you do not follow these terms. The copyright holder may also end
+it by a notice in this repository. When it ends, stop using the Project and delete your copies.
+
+4. All other rights reserved
+
+No other rights are granted, by implication or otherwise. Rights that the hosting platform's terms of
+service give to its users, and rights that the law gives you and that cannot be excluded, are not
+affected.
+
+5. Third-party software
+
+This permission covers only the Project. n8n, Python and the other third-party software that is
+downloaded when you build or start the Project have their own licenses, which you must follow. See
+THIRD_PARTY_NOTICES.md.
+
+6. No warranty
+
+THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. TO THE EXTENT THAT
+THE LAW ALLOWS, THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM THE PROJECT OR ITS USE.

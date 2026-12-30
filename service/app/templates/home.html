@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Content runs</h1>
+{% if runs %}
+<table class="runs">
+  <thead><tr><th>Title</th><th>Status</th><th>Audience</th><th>Started (UTC)</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr>
+    <td><a href="/runs/{{ r.id }}">{{ r.brief.title }}</a></td>
+    <td><span class="status {{ r.status }}">{{ STATUS[r.status] }}</span></td>
+    <td>{{ r.brief.audience|capitalize }}</td>
+    <td class="muted">{{ r.created_at|when }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<section class="card empty">
+  <h2>No runs yet</h2>
+  <p>Send a fictional brief. The workflow writes a script with a mock AI, checks it and asks you to review it.</p>
+  <a class="button" href="/new">Send the first brief</a>
+</section>
+{% endif %}
+{% endblock %}

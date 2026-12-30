@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% set latest = versions[0] %}
+{% block title %}Edit text{% endblock %}
+{% block main %}
+<h1>Edit version {{ latest.number }}</h1>
+<p class="notice">Saving makes a new version. It goes through the quality checks and needs its own approval{% if run.status == "completed" %}, and the existing package is marked as outdated{% endif %}.</p>
+<form method="post" class="card form">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <input type="hidden" name="version" value="{{ latest.number }}">
+  <label>Title <input name="title" value="{{ latest.content.title }}" required></label>
+  {% for p in latest.content.paragraphs %}
+  <label>Scene {{ loop.index }} <textarea name="text" rows="3" required>{{ p.text }}</textarea></label>
+  {% endfor %}
+  <div class="pair"><button>Save as version {{ latest.number + 1 }}</button> <a class="quiet button" href="/runs/{{ run.id }}">Cancel</a></div>
+</form>
+{% endblock %}

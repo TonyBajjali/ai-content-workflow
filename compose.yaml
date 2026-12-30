@@ -1,0 +1,102 @@
+# A self-contained demo. The project name keeps its containers, networks and volumes apart from
+# everything else on this computer.
+name: ai-content-workflow
+
+x-hardened: &hardened
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+
+# On a slow disk a check can take long. A container counts as unhealthy only after 12 failures in a row.
+x-patience: &patience
+  interval: 5s
+  timeout: 10s
+  retries: 12
+
+x-gateway: &gateway
+  <<: *hardened
+  image: ${SERVICE_IMAGE:-ai-content-workflow-service}
+  pull_policy: never
+  read_only: true
+  mem_limit: 64m
+  networks: [inside, entrance]
+  sysctls:
+    net.ipv4.ip_default_ttl: 1  # Packets reach direct neighbours only, so not the internet
+  healthcheck:
+    <<: *patience
+    test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 5)"]
+
+services:
+  service:
+    <<: *hardened
+    build: ./service
+    image: ${SERVICE_IMAGE:-ai-content-workflow-service}  # The tests use their own name
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    volumes: ["service-data:/data"]
+    networks: [inside]
+    healthcheck:
+      <<: *patience
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=8)"]
+
+  n8n:
+    <<: *hardened
+    image: n8nio/n8n:3.7.6@sha256:159f0a34add1ebc16dfc788997f2c2d7efafc505527ce735564245520df7d7b4
+    mem_limit: 1g
+    depends_on:
+      service: {condition: service_healthy}
+    entrypoint: ["/bin/sh", "/workflows/start.sh"]
+    environment:
+      WEBHOOK_URL: http://n8n:5678/
+      N8N_SECURE_COOKIE: "false"  # The editor is only reachable on this computer, without HTTPS
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+      # Not used here. They would call n8n's servers and write to the database all the time.
+      N8N_DISABLED_MODULES: agents,skills,instance-ai,knowledge,mcp,mcp-servers,mcp-registry,mcp-guard,mcp-discovery
+      N8N_PUBLIC_API_DISABLED: "true"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      NODES_EXCLUDE: '["n8n-nodes-base.executeCommand", "n8n-nodes-base.ssh", "n8n-nodes-base.readWriteFile", "n8n-nodes-base.localFileTrigger"]'
+      GENERIC_TIMEZONE: UTC
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+    tmpfs: ["/prepare:size=256m,uid=1000,gid=1000,mode=0700"]
+    networks: [inside]
+    healthcheck:
+      <<: *patience
+      test: ["CMD", "node", "/workflows/ready.js"]
+      start_period: 10m  # The first start creates the database
+
+  # The only way in. It forwards to the web pages, not to the workflow API.
+  web:
+    <<: *gateway
+    command: ["python", "-m", "app.gateway", "8080", "service", "8000"]
+    ports: ["127.0.0.1:${WEB_PORT:-8088}:8080"]
+    depends_on:
+      n8n: {condition: service_healthy}
+
+  # Optional: opens the n8n editor to look at the workflow (docker compose --profile editor up -d).
+  editor:
+    <<: *gateway
+    profiles: [editor]
+    command: ["python", "-m", "app.gateway", "8080", "n8n", "5678"]
+    ports: ["127.0.0.1:${EDITOR_PORT:-5688}:8080"]
+    depends_on:
+      n8n: {condition: service_healthy}
+
+networks:
+  # No route to the internet or to other networks.
+  inside:
+    internal: true
+  # Lets Docker publish the local ports. Only the gateways are connected to it.
+  entrance:
+
+volumes:
+  service-data:
+  n8n-data:
