@@ -1,6 +1,6 @@
 # Third-party software
 
-The copyright notice and the evaluation permission in [LICENSE](LICENSE) cover only this project's own files. This repository contains no third-party code. Docker downloads the software below from its publishers when you build and start the demo, and each item keeps its own license.
+The copyright notice and the evaluation permission in [LICENSE](LICENSE) cover only the original material of this project, not third-party material. This repository contains no third-party code. The screenshot `docs/images/n8n.png` shows the user interface of n8n, which belongs to its publisher. Docker downloads the software below from its publishers when you build and start the demo, and each item keeps its own license.
 
 ## Container images
 

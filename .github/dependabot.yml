@@ -9,6 +9,10 @@ updates:
     directory: /service
     schedule: {interval: weekly}
     cooldown: {default-days: 7}
+    ignore:
+      # Python 3.12 is the supported version. This rule does not cover other builds of 3.12.
+      - dependency-name: python
+        versions: [">=3.13"]
   - package-ecosystem: docker-compose
     directory: /
     schedule: {interval: weekly}

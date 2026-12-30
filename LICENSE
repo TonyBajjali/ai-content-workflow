@@ -1,7 +1,8 @@
 Copyright (c) 2026 Tony Bajjali. All rights reserved.
 
-This repository is published as a portfolio demonstration. "Project" means the files in this
-repository that the copyright holder has written, in any version published here.
+This repository is published as a portfolio demonstration. "Project" means the original material in
+this repository over which the copyright holder holds applicable rights, in any version published here.
+Third-party material is not part of the Project.
 
 1. Permission to evaluate
 
@@ -34,11 +35,11 @@ No other rights are granted, by implication or otherwise. Rights that the hostin
 service give to its users, and rights that the law gives you and that cannot be excluded, are not
 affected.
 
-5. Third-party software
+5. Third-party material
 
-This permission covers only the Project. n8n, Python and the other third-party software that is
-downloaded when you build or start the Project have their own licenses, which you must follow. See
-THIRD_PARTY_NOTICES.md.
+This permission covers only the Project. Third-party material has its own licenses, which you must
+follow. This includes n8n, Python and the other third-party software that is downloaded when you build
+or start the Project. See THIRD_PARTY_NOTICES.md.
 
 6. No warranty
 
